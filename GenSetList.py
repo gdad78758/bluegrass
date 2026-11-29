@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+from difflib import SequenceMatcher
 import random
 import re
 from datetime import date, timedelta
@@ -14,6 +15,9 @@ DEFAULT_OUTPUT = "Finished Set List.chopro"
 DEFAULT_LIST = Path("notes") / "set_list" / "setlist.txt"
 NUMBER_PREFIX = re.compile(r"^(\d{2})(?!\d)")
 MULTISPACE_OR_DASH = re.compile(r"[\s-]+")
+FUZZY_MATCH_CUTOFF = 0.72
+VERBOSE_MATCH_CUTOFF = 0.5
+MAX_VERBOSE_MATCHES = 3
 
 
 def find_input_files(folder: Path, output_name: str) -> list[Path]:
@@ -56,7 +60,14 @@ def build_set_list(files: list[Path]) -> str:
     return "".join(chunks)
 
 
-def find_files_from_list(list_path: Path, set_list_folder: Path) -> list[Path]:
+def normalize_title(title: str) -> str:
+    """Normalize punctuation and spacing before comparing song titles."""
+    return re.sub(r"\W+", " ", title.casefold()).strip()
+
+
+def find_files_from_list(
+    list_path: Path, set_list_folder: Path, verbose: bool = False
+) -> list[Path]:
     """Return ordered .chopro files based on titles listed in list_path."""
     # Build a recursive index once so titles can resolve to files in subfolders.
     chopro_index: dict[str, Path] = {}
@@ -64,6 +75,7 @@ def find_files_from_list(list_path: Path, set_list_folder: Path) -> list[Path]:
         key = path.stem.casefold()
         chopro_index.setdefault(key, path)
 
+    candidates = list(chopro_index.items())
     files: list[Path] = []
     for line in list_path.read_text(encoding="utf-8", errors="replace").splitlines():
         title = line.strip()
@@ -72,6 +84,51 @@ def find_files_from_list(list_path: Path, set_list_folder: Path) -> list[Path]:
         chopro = chopro_index.get(title.casefold())
         if chopro:
             files.append(chopro)
+            if verbose:
+                print(f"{title!r}: possible matches:")
+                print(f"  {chopro} (exact match, similarity: 100%) [selected]")
+            continue
+
+        normalized_title = normalize_title(title)
+        matches = (
+            sorted(
+                (
+                    (
+                        SequenceMatcher(
+                            None, normalized_title, normalize_title(candidate_title)
+                        ).ratio(),
+                        candidate_path,
+                    )
+                    for candidate_title, candidate_path in candidates
+                ),
+                key=lambda match: (-match[0], str(match[1]).casefold()),
+            )
+            if normalized_title
+            else []
+        )
+        best_score, best_path = matches[0] if matches else (0.0, None)
+        if best_path is not None and best_score >= FUZZY_MATCH_CUTOFF:
+            files.append(best_path)
+
+        if verbose:
+            possible_matches = [
+                (score, path)
+                for score, path in matches
+                if score >= VERBOSE_MATCH_CUTOFF
+            ][:MAX_VERBOSE_MATCHES]
+            if not possible_matches:
+                print(f"{title!r}: no possible matches found")
+                continue
+            print(f"{title!r}: possible matches:")
+            for score, path in possible_matches:
+                selected = path == best_path and best_score >= FUZZY_MATCH_CUTOFF
+                marker = " [selected]" if selected else ""
+                print(f"  {path} (similarity: {score:.0%}){marker}")
+            if best_score < FUZZY_MATCH_CUTOFF:
+                print(
+                    "  No match selected "
+                    f"(best similarity is below {FUZZY_MATCH_CUTOFF:.0%})."
+                )
     return files
 
 
@@ -197,10 +254,15 @@ def main() -> int:
             f"(default when present: {DEFAULT_LIST})"
         ),
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="List possible .chopro matches for each title in the list file",
+    )
     args = parser.parse_args()
 
     folder = Path.cwd()
-    set_list_folder = folder / "notes" / "set_list"
 
     # Determine list file path
     if args.list:
@@ -211,7 +273,9 @@ def main() -> int:
         list_path = None
 
     if list_path and not args.random:
-        files = find_files_from_list(list_path, set_list_folder)
+        if not list_path.is_absolute():
+            list_path = folder / list_path
+        files = find_files_from_list(list_path, list_path.parent, args.verbose)
         if not files:
             print(f"No matching .chopro files found for titles in {list_path}.")
             return 1

@@ -21,6 +21,8 @@ python GenSetList.py --list notes/set_list/setlist.txt -o "notes/set_list/Finish
 python GenSetList.py --list notes/set_list/workingsetlist.txt -o "notes/set_list/Working Songs.chopro"
 ```
 
+Titles are matched to `.chopro` file names under the list file's directory (including subfolders), with close title variations matched automatically. Add `--verbose` to list possible matches and similarity scores for each title.
+
 To generate or refresh the corresponding PDFs locally, use ChordPro's `genpdf` command:
 
 ```shell
