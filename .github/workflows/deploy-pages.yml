@@ -51,9 +51,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install first
           python -m pip install --user pipx
-          python -m pipx ensurepath
-          echo "$HOME/.local/bin" >> $GITHUB_PATH
-          ~/.local/bin/pipx install --force genlist-butler
+          export PIPX_HOME="$HOME/.local/share/pipx"
+          export PIPX_BIN_DIR="$HOME/.local/bin"
+          python -m pipx install --force genlist-butler
+          echo "$PIPX_BIN_DIR" >> "$GITHUB_PATH"
 
       - name: Configure git
         run: |
