@@ -285,11 +285,11 @@ jobs:
           genlist --no-onlyeasy --no-includelyrics --no-intro --filter none . songs.html
           cd ../..
 
-          genlist --no-onlyeasy --no-includelyrics --no-intro --filter none music GeneratedSongsList.html
-          genlist --no-onlyeasy --no-includelyrics --no-intro --filter none Christmas Christmas.html
-          genlist --no-onlyeasy --no-includelyrics --no-intro --filter none Practice_Tracks Practice.html
-          genlist --no-onlyeasy --no-includelyrics --no-intro --filter none 'Katy Lesson' KatysLesson.html
-          genlist --no-onlyeasy --no-includelyrics --no-intro --no-line-numbers --filter none EddieLessons EddieLessons.html
+          genlist --SortBy userSelect --no-onlyeasy --no-includelyrics --no-intro --filter none music GeneratedSongsList.html
+          genlist --SortBy userSelect --no-onlyeasy --no-includelyrics --no-intro --filter none Christmas Christmas.html
+          genlist --SortBy userSelect --no-onlyeasy --no-includelyrics --no-intro --filter none Practice_Tracks Practice.html
+          genlist --SortBy userSelect --no-onlyeasy --no-includelyrics --no-intro --filter none 'Katy Lesson' KatysLesson.html
+          genlist --SortBy userSelect --no-onlyeasy --no-includelyrics --no-intro --no-line-numbers --filter none EddieLessons EddieLessons.html
 
       - name: Update cache-busting parameters in private_links.html
         run: |
