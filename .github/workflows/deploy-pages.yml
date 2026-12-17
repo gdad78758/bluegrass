@@ -86,15 +86,34 @@ jobs:
             echo "main.css unchanged, skipping cache-busting update"
           fi
 
-      - name: Generate Christmas set list
-        id: christmas-setlist
+      - name: Generate set lists
+        id: generated-setlists
         run: |
           python GenSetList.py --list "Christmas/ChristmasSetlist.txt" -o "Christmas/ChristmasSetlist.chopro"
+          python GenSetList.py -o "notes/set_list/Finished Set List.chopro"
+          python GenSetList.py --list "notes/set_list/workingsetlist.txt" -o "notes/set_list/Working Songs.chopro"
 
-          if [ -n "$(git status --porcelain -- Christmas/ChristmasSetlist.chopro Christmas/ChristmasSetlist.html)" ]; then
+          if [ -n "$(git status --porcelain -- \
+            "Christmas/ChristmasSetlist.chopro" "Christmas/ChristmasSetlist.html" \
+            "notes/set_list/Finished Set List.chopro" "notes/set_list/Finished Set List.html" \
+            "notes/set_list/Working Songs.chopro" "notes/set_list/Working Songs.html")" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Commit generated set lists before PDF generation
+        if: steps.generated-setlists.outputs.changed == 'true'
+        run: |
+          git add \
+            "Christmas/ChristmasSetlist.chopro" "Christmas/ChristmasSetlist.html" \
+            "notes/set_list/Finished Set List.chopro" "notes/set_list/Finished Set List.html" \
+            "notes/set_list/Working Songs.chopro" "notes/set_list/Working Songs.html"
+          if git diff --staged --quiet; then
+            echo "No generated set list changes to commit"
+          else
+            git commit -m "Update generated set lists"
+            git push origin ${{ github.ref_name }}
           fi
 
       - name: Check if PDF generation is needed
@@ -189,14 +208,6 @@ jobs:
               fi
             fi
           done
-
-      - name: Generate set list
-        run: |
-          python GenSetList.py -o "notes/set_list/Finished Set List.chopro"
-
-      - name: Generate working songs
-        run: |
-          python GenSetList.py --list "notes/set_list/workingsetlist.txt" -o "notes/set_list/Working Songs.chopro"
 
       - name: Check if set list PDF is needed
         id: check-setlist
