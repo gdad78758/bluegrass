@@ -167,12 +167,12 @@ jobs:
             # Check if PDF doesn't exist
             if [ ! -f "$pdf_file" ]; then
               echo "Generating PDF for: $chopro_file (PDF missing)"
-              genpdf --pagesize a5 "$chopro_file"
+              genpdf --force --pagesize a5 "$chopro_file"
             else
               # Match the check above for source files regenerated in this run.
               if ! git diff --quiet -- "$chopro_file" || ! git diff --cached --quiet -- "$chopro_file"; then
                 echo "Generating PDF for: $chopro_file (source changed in working tree or index)"
-                genpdf --pagesize a5 "$chopro_file"
+                genpdf --force --pagesize a5 "$chopro_file"
                 continue
               fi
 
@@ -183,7 +183,7 @@ jobs:
               # If .chopro was modified more recently in git than PDF, regenerate
               if [ "$chopro_git_time" -gt "$pdf_git_time" ]; then
                 echo "Generating PDF for: $chopro_file (chopro modified more recently in git: $chopro_git_time vs $pdf_git_time)"
-                genpdf --pagesize a5 "$chopro_file"
+                genpdf --force --pagesize a5 "$chopro_file"
               else
                 echo "Skipping $chopro_file (PDF up to date in git: chopro=$chopro_git_time, pdf=$pdf_git_time)"
               fi
